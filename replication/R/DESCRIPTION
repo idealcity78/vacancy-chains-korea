@@ -1,0 +1,4 @@
+Package: shrinkagesprawlreplication
+Title: R re-estimation of the regressions of the paper
+Version: 1.0.0
+Imports: fixest, data.table
