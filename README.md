@@ -44,7 +44,7 @@ with ArcGIS Pro 3.3 (`arcpy`) and Python 3.11:
 | 2 | `code/01_landcover` | land-cover maps |
 | 3 | `code/02_grid` | 100 m national grid: land cover, SGIS statistics, housing-site districts, new-town zones, unit boundaries |
 | 4 | `code/05_flows` | MDIS migration microdata: database (`build_mdis_db.py`, `check_mdis_db.py`), neighborhood codes and boundaries by year (`dong_class.py`, `dong_xwalk.py`), old-core flows (`flows_old_core_mdis.py`) |
-| 5 | `code/04_partB` | `supply_panel.py`, `flows_supply_panel.py`, `same_dong_bound.py`, `same_dong_bound_vital.py`, `hd_supply_panel.py`, `zone_event_study.py`, `emp_supply.py`, `flows_age.py`, `partB_did.py`, `old_core_housing.py`, `supply_decomp.py` |
+| 5 | `code/04_partB` | `supply_panel.py`, `flows_supply_panel.py`, `same_dong_bound.py`, `same_dong_bound_vital.py`, `hd_supply_panel.py`, `zone_event_study.py`, `emp_supply.py`, `flows_age.py`, `partB_did.py`, `old_core_housing.py`, `supply_decomp.py`, `allocation_robust.py` |
 | 6 | `code/04_partB` | outputs: `paper2_tables.py`, `paper2_supplement_tables.py`, `paper2_figures.py`, `paper2_fig1.py`, `paper2_numbers_check.py` |
 
 `code/03_partA/oa_aging.py` places the census blocks on the grid. Every analysis script also has a `models` mode that

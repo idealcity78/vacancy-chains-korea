@@ -1,4 +1,4 @@
-"""Supplementary tables S2-S11 of paper 2, built from the output files (no typed-in numbers).
+"""Supplementary tables S2-S12 of paper 2, built from the output files (no typed-in numbers).
 
   S2  age composition of old-core out-movers by destination              partB/flows_age.txt (section 1)
   S3  supply-location panel, every migration outcome; register-census     partB/flows_supply_models.csv,
@@ -14,6 +14,7 @@
                                                                           partB_event_age.csv, partB_did.txt
   S11 every distinct regression with all terms                            replication/data/paper2 (models.csv,
                                                                           python_estimates.csv)
+  S12 allocation of moves within a neighborhood (three allocations)       partB/alloc_robust (allocation_robust.py)
 Output: outputs/paper2/supplement_tables.md
 Run with ArcGIS Pro Python:  propy.bat code\\04_partB\\paper2_supplement_tables.py
 """
@@ -420,9 +421,74 @@ def s11():
               + STARS + "\n")
 
 
+# ---------- Table S12: allocation of moves within a neighborhood ----------
+ALLOC = {"base": "Population weights", "growth": "Growth first", "pure": "Pure neighborhoods"}
+MEASURE = {"new": "Old core → new land (%)", "capital": "Old core → capital region (%)",
+           "child_newzone": "Age 0–14 → new land or new towns (%)", "youth_newzone": "Age 15–24 → new land or new towns (%)",
+           "youth_capital": "Age 15–24 → capital region (%)", "net_per_1000": "Old-core net migration per 1,000",
+           "net_new_per_1000": "Old-core net migration with new land per 1,000"}
+ALLOC_Y = {"net_old": "Old-core net migration", "net_old_ub": "Old-core net migration − H (zero natural increase)",
+           "net_old_ub2": "Old-core net migration − H (old-core dong only)"}
+
+
+def s12():
+    A = os.path.join(B, "alloc_robust")
+    sh = pd.read_csv(os.path.join(A, "allocation_robust_shares.csv"))
+    rows_a = []
+    for m, lab in MEASURE.items():
+        for p in sorted(sh.period.unique()):
+            g = sh[(sh.measure == m) & (sh.period == p)].set_index("variant").value
+            rows_a.append([lab if p == sh.period.min() else "", f"{p[:4]}–{p[7:]}"] +
+                          [minus(f"{g[v]:.1f}") for v in ALLOC])
+    flag = lambda m, v: int(sh[(sh.measure == m) & (sh.variant == v)].value.sum())
+    n_per = sh.period.nunique()
+    mo = pd.read_csv(os.path.join(A, "allocation_robust_models.csv"))
+    rows_b = []
+    for smp, slab in [("전 기간", "All periods"), ("등록센서스", "Register-census periods")]:
+        for v in ALLOC:
+            for y, ylab in ALLOC_Y.items():
+                g = mo[(mo.variant == v) & (mo["sample"] == smp) & (mo.y == y)].set_index("term")
+                if g.empty:
+                    continue
+                rows_b.append([slab, ALLOC[v], ylab] + [cs(g.coef[t], g.se[t], g.p[t]) for t in SUPPLY] +
+                              [f"{int(g.n.iloc[0]):,}"])
+    txt = "\n".join(lines(os.path.join(A, "allocation_robust.txt")))
+    kept = re.search(r"순수 표본에 남은 비중: ([\d.]+)%", txt).group(1)
+    oldp = re.search(r"순수 읍면동 비중\(2021-25 평균\): ([\d.]+)%", txt).group(1)
+    return ("### Table S12. Sensitivity to the allocation of moves within a neighborhood\n\n"
+            "Panel A. Old-core out-movers by destination and age, and old-core net migration\n\n"
+            + md(["Measure", "Period"] + list(ALLOC.values()), rows_a)
+            + "\n\nPanel B. Supply-location panel: old-core net migration on the location of new housing\n\n"
+            + md(["Sample", "Allocation", "Outcome"] + [TERM[t] for t in SUPPLY] + ["N"], rows_b)
+            + "\n\n*Notes.* Population weights: the allocation of the main text, in which a move is split over the parts "
+              "of its origin and destination neighborhoods in proportion to their residents. Growth first: within each "
+              "neighborhood, in-moves go first to the parts whose grid population grew, up to that growth, and out-moves "
+              "come first from the parts that lost population, up to that loss; the remaining moves are split by "
+              "residents. Because it treats all net change of a part as moves between neighborhoods, ignoring natural "
+              "change and moves within the neighborhood, it errs in the opposite direction to population weights; its old-core net migration also absorbs the "
+              "natural decrease of the old core and marks a bound, not an estimate of the level. The "
+              "2011–15 period has no grid interval (field census in 2010, register census in 2015) and keeps population "
+              "weights. Pure neighborhoods: only moves whose old-core end lies in a neighborhood where one part holds at "
+              f"least 80% of the residents ({kept}% of the old-core out-moves; {oldp}% of old-core residents in "
+              "2021–25); rates per 1,000 old-core residents of these neighborhoods, and city-periods with fewer than 500 "
+              f"such residents are dropped. New land is the largest single destination of old-core out-movers in "
+              f"{flag('new_rank1', 'base')}, {flag('new_rank1', 'growth')} and {flag('new_rank1', 'pure')} of the "
+              f"{n_per} periods under the three allocations; the share of children aged 0–14 who move to new land or new "
+              f"towns is the highest of the five age groups in {flag('child_newzone_highest', 'base')}, "
+              f"{flag('child_newzone_highest', 'growth')} and {flag('child_newzone_highest', 'pure')} periods, the share "
+              f"of those aged 15–24 who move to new land or new "
+              f"towns is the lowest of the five age groups in {flag('youth_newzone_lowest', 'base')}, "
+              f"{flag('youth_newzone_lowest', 'growth')} and {flag('youth_newzone_lowest', 'pure')} periods, and their "
+              f"share moving to the capital region the highest in {flag('youth_capital_highest', 'base')}, "
+              f"{flag('youth_capital_highest', 'growth')} and {flag('youth_capital_highest', 'pure')}. Panel B: Eq. (1) "
+              "with city and region-by-period fixed effects; H is the bound of Section 4.3, recomputed for each "
+              "allocation (not defined for pure neighborhoods). These models are not part of Table S11. " + SE + " "
+              + STARS + "\n")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    t = "\n\n".join([s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11()]) + "\n"
+    t = "\n\n".join([s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12()]) + "\n"
     with open(os.path.join(OUT, "supplement_tables.md"), "w", encoding="utf-8") as fh:
         fh.write(t)
     print(t[:3000])

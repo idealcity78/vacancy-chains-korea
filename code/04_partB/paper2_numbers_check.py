@@ -314,6 +314,44 @@ for cid, (y, val) in zip((150, 151), [("net_old", "p = 0.488"), ("sg_net", "p = 
 add(152, "housing-site districts used", "1,199 districts", "outputs/partA/hd_districts_grid.csv",
     f"{len(pd.read_csv(O + 'partA/hd_districts_grid.csv')):,} districts")
 
+# ---------- revision 2026-11-28: allocation of moves within a neighborhood (allocation_robust.py, Table S12) ----------
+AL = O + "partB/alloc_robust/"
+ALS = pd.read_csv(AL + "allocation_robust_shares.csv")
+ALM = pd.read_csv(AL + "allocation_robust_models.csv")
+alt = open(AL + "allocation_robust.txt", encoding="utf-8").read()
+als = lambda v, p, m: ALS[(ALS.variant == v) & (ALS.period == p) & (ALS.measure == m)].value.iloc[0]
+alm = lambda v, s, y, t: ALM[(ALM.variant == v) & (ALM["sample"] == s) & (ALM.y == y) & (ALM.term == t)].iloc[0]
+pm = lambda x: f"{x:+.2f}".replace("-", "−")
+add(163, "pure: share of old-core out-moves kept (%)", "40.5%", AL + "allocation_robust.txt",
+    re.search(r"순수 표본에 남은 비중: ([\d.]+%)", alt).group(1))
+for cid, (v, p, val) in zip(range(164, 168), [("growth", "2001-2005", "11.8%"), ("pure", "2001-2005", "7.1%"),
+                                              ("growth", "2021-2025", "21.7%"), ("pure", "2021-2025", "24.7%")]):
+    add(cid, f"{v}: old core -> new land share {p}", val, AL + "allocation_robust_shares.csv", f"{als(v, p, 'new'):.1f}%")
+add(168, "growth and pure: new land largest destination in 2016-20 and 2021-25 only", "True", AL + "allocation_robust_shares.csv",
+    str(all(als(v, p, "new_rank1") == (1.0 if p in ("2016-2020", "2021-2025") else 0.0) for v in ("growth", "pure")
+            for p in ALS.period.unique())))
+add(169, "all allocations, every period: children highest, youth lowest to new land/towns, youth highest to capital",
+    "True", AL + "allocation_robust_shares.csv",
+    str(bool(ALS[ALS.measure.isin(["child_newzone_highest", "youth_newzone_lowest", "youth_capital_highest"])].value.eq(1).all())))
+r = alm("growth", "전 기간", "net_old", "s_b1")
+add(170, "growth: net_old on 0-0.5 km supply", "+0.17 (1.53)", AL + "allocation_robust_models.csv", f"{pm(r.coef)} ({r.se:.2f})")
+r = alm("pure", "전 기간", "net_old", "s_b1")
+add(171, "pure: net_old on 0-0.5 km supply", "+4.47 (2.33)", AL + "allocation_robust_models.csv", f"{pm(r.coef)} ({r.se:.2f})")
+r = alm("pure", "등록센서스", "net_old", "s_b1")
+add(172, "pure, register-census: net_old on 0-0.5 km supply", "−7.95 (8.72)", AL + "allocation_robust_models.csv",
+    f"{pm(r.coef)} ({r.se:.2f})")
+_neg = ALM[ALM.y.str.startswith("net_old") & ALM.term.isin(["s_b1", "s_b2", "s_b3", "s_b4"]) & (ALM.coef < 0) & (ALM.p < 0.05)
+           & ~((ALM.variant == "base") & (ALM.y == "net_old"))]
+add(173, "no significantly negative peripheral-supply coefficient on net_old under any allocation", "0",
+    AL + "allocation_robust_models.csv", str(len(_neg)))
+for cid, v, val in [(174, "growth", "−2.35"), (175, "pure", "−3.87")]:
+    r = alm(v, "전 기간", "net_old", "s_zone")
+    add(cid, f"{v}: net_old on new-town supply (p < 0.05)", val, AL + "allocation_robust_models.csv",
+        pm(r.coef) if r.p < 0.05 else f"{pm(r.coef)} (p = {r.p:.3f})")
+add(176, "rebuilt population weights reproduce published flows; city-boundary flows identical (max diff < 0.1)", "True",
+    AL + "allocation_robust.txt",
+    str(bool(re.search(r"키별 pers 최대 차이 0\.00", alt)) and float(re.search(r"최대 차이 ([\d.]+)명", alt).group(1)) < 0.1))
+
 # ---------- compare ----------
 out = []
 bad = 0

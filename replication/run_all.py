@@ -2,7 +2,7 @@
 
 The script copies data/ to a fresh results/ folder, points the analysis code at it (USUS_DATA), runs the analysis
 scripts in their "models" mode (no raw data, grids or ArcGIS needed), then
-  1. compares every number reported with the new outputs (paper2_numbers_check.py, 160 values),
+  1. compares every number reported with the new outputs (paper2_numbers_check.py, 174 values),
   2. re-estimates every regression in R (replication/R, if Rscript is found) and compares the R estimates with the
      Python estimates.
 A log of each step goes to results/logs/. Exit status 1 if any step fails or any number differs.
@@ -31,6 +31,7 @@ PAPER2 = [("04_partB/supply_panel.py", ["models"]),
           ("04_partB/old_core_housing.py", ["models"]),
           ("04_partB/same_dong_bound.py", ["models"]),
           ("04_partB/supply_decomp.py", ["models"]),
+          ("04_partB/allocation_robust.py", ["models"]),
           ("04_partB/paper2_tables.py", []),
           ("04_partB/paper2_supplement_tables.py", []),
           ("04_partB/paper2_figures.py", []),
