@@ -125,9 +125,10 @@ def t3():
         r.update({f"{g} to new land/towns (%)": v for g, v in zip(ages, a[p])})
         r.update({f"{g} to capital (%)": v for g, v in zip(ages, b[p])})
         rows.append(r)
-    s = md(pd.DataFrame(rows))
+    s = "Panel A. Destinations of old-core out-movers by age (%)\n\n" + md(pd.DataFrame(rows))
     net = pd.DataFrame([{"Period": lab, **{g: minus(v) for g, v in zip(ages, c[p])}} for p, lab in zip(PER, PLAB)])
-    return s + "\nNet migration by age, per 1,000 old-core residents a year (sum over ages = total):\n\n" + md(net)
+    return (s + "\nPanel B. Net migration by age, per 1,000 old-core residents a year (sum over ages = total)\n\n"
+            + md(net))
 
 
 def t4():
@@ -198,11 +199,11 @@ NOTES = {
        "except moves between old-core neighborhoods; the remainder (under 1%) has an unknown destination. Net migration "
        "is in-moves minus out-moves, persons a year; per 1,000 is per 1,000 old-core residents a year, and out-moves per "
        "1,000 include moves between old-core neighborhoods.",
-    3: "*Notes.* Upper panel: share of each age group's old-core out-moves (moves between old-core neighborhoods "
-       "excluded) going to new residential land and the new towns, and to the capital region. Lower panel: net "
+    3: "*Notes.* Panel A: share of each age group's old-core out-moves (moves between old-core neighborhoods "
+       "excluded) going to new residential land and the new towns, and to the capital region. Panel B: net "
        "migration of each age group per 1,000 old-core residents of all ages a year, so that the five columns sum to "
        "the total net rate.",
-    4: "*Notes.* Panel A gives the upper bound H on moves hidden within neighborhoods (Section 4.3) under four "
+    4: "*Notes.* Panel A gives the upper bound H on moves hidden within neighborhoods (Section 3.2.3) under four "
        "assumptions: zero natural increase, hidden moves confined to neighborhoods that contain old core (old-core dong "
        "only), expected natural increase, and both. Panels B–D report coefficients of Eq. (1): the change in old-core "
        "migration per 1,000 old-core residents a year associated with one percentage point of the city's housing stock "

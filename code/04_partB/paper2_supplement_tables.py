@@ -148,7 +148,7 @@ def s3():
               "city residents) for one percentage point of the city's housing stock added per year in each location; "
               "city and region-by-period fixed effects. The old-core out-moves within and outside the city add up to the "
               "total, so a coefficient near zero on the total means that supply changed destinations rather than the "
-              "number of movers. Moves within a neighborhood are not observed (Section 4.3). Migration years per "
+              "number of movers. Moves within a neighborhood are not observed (Section 3.2.3). Migration years per "
               "period: 2001–05, 2006–10, 2016–19 and 2020–24. " + SE + " " + STARS + "\n")
 
 
@@ -481,7 +481,7 @@ def s12():
               f"{flag('youth_newzone_lowest', 'growth')} and {flag('youth_newzone_lowest', 'pure')} periods, and their "
               f"share moving to the capital region the highest in {flag('youth_capital_highest', 'base')}, "
               f"{flag('youth_capital_highest', 'growth')} and {flag('youth_capital_highest', 'pure')}. Panel B: Eq. (1) "
-              "with city and region-by-period fixed effects; H is the bound of Section 4.3, recomputed for each "
+              "with city and region-by-period fixed effects; H is the bound of Section 3.2.3, recomputed for each "
               "allocation (not defined for pure neighborhoods). These models are not part of Table S11. " + SE + " "
               + STARS + "\n")
 
