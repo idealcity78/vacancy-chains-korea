@@ -37,7 +37,9 @@ AGES = {"a00_14": "0–14", "a15_24": "15–24", "a25_39": "25–39", "a40_64": 
 plt.rcParams.update({"font.family": "Arial", "axes.unicode_minus": False, "font.size": 9,
                      "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
                      "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID,
-                     "grid.linewidth": 0.6, "axes.axisbelow": True, "figure.dpi": 200, "savefig.bbox": "tight"})
+                     "grid.linewidth": 0.6, "axes.axisbelow": True, "figure.dpi": 300, "savefig.dpi": 300,
+                     "savefig.bbox": "tight"})
+# Habitat International: no titles inside the artwork (the caption carries them), raster figures at 300 dpi or more
 
 
 def old_out():
@@ -59,17 +61,25 @@ def fig1():
     o["period"] = pd.cut(o.year, [2000, 2005, 2010, 2015, 2020, 2025], labels=PLAB)
     t = o.groupby(["period", "other"], observed=True).pers.sum().unstack(fill_value=0)
     sh = t.div(t.sum(axis=1), axis=0) * 100
-    fig, ax = plt.subplots(figsize=(6.0, 3.6))
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
     x = list(range(len(sh)))
-    for i, col in enumerate(["same_do", "rest", "metro", "elsewhere"]):
-        ax.plot(x, sh[col], color=GREY, lw=1, marker="o", ms=3,
-                label="Other destinations (other si/gun in the province, rest of the same si/gun, adjacent metro city, elsewhere)" if i == 0 else None)
-    for col, lab, c in [("new", "New residential land, same si/gun", C1), ("capital", "Capital region", C2), ("zone", "Innovation/enterprise-city zones", C3)]:
-        ax.plot(x, sh[col], color=c, lw=2, marker="o", ms=4, label=lab)
+    # every series labelled at its end; grey series carry distinct markers so that they stay apart in grayscale
+    series = [("same_do", "Other city or county, same province", GREY, "s"), ("rest", "Rest of own city", GREY, "^"),
+              ("metro", "Adjacent metropolitan city", GREY, "D"), ("elsewhere", "Elsewhere", GREY, "v"),
+              ("new", "New residential land, own city", C1, "o"), ("capital", "Capital region", C2, "o"),
+              ("zone", "New-town zones", C3, "o")]
+    ends = []
+    for col, lab, c, mk in series:
+        ax.plot(x, sh[col], color=c, lw=1 if c == GREY else 2, marker=mk, ms=3 if c == GREY else 4)
+        ends.append([sh[col].iloc[-1], lab, INK if c == GREY else c])
+    ends.sort()
+    for k in range(1, len(ends)):                     # keep end labels at least 1.1 points apart
+        ends[k][0] = max(ends[k][0], ends[k - 1][0] + 1.1)
+    for y, lab, tc in ends:
+        ax.annotate(lab, (x[-1], y), xytext=(6, 0), textcoords="offset points", va="center", fontsize=7.5, color=tc)
     ax.set_xticks(x, sh.index, fontsize=8)
+    ax.set_xlim(-0.2, len(x) - 0.8)
     ax.set_ylabel("Share of old-core out-moves (%)")
-    ax.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
-    ax.set_title("Destinations of old-core out-movers, si/gun of the eight non-capital provinces", loc="left", fontsize=10, color=INK)
     fig.savefig(os.path.join(OUT, "fig2_destinations.png"))
     plt.close(fig)
     return sh.round(1)
@@ -102,11 +112,16 @@ def fig3():
     z = pd.read_csv(os.path.join(PB, "zone_event.csv"))
     fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.0))
     for ax, y, title, c in [(axs[0], "out_zone", "a. Old core to new-town zone", C1), (axs[1], "net_old", "b. Old-core net migration", C2)]:
-        d = z[z.y == y].sort_values("k")
+        d = z[z.y == y]
+        if not (d.k == -1).any():                      # the omitted reference year, zero by construction
+            d = pd.concat([d, pd.DataFrame({"k": [-1], "coef": [0.0], "se": [0.0]})])
+        d = d.sort_values("k")
         ax.axhline(0, color=MUTED, lw=0.8)
         ax.axvline(-0.5, color=GRID, lw=1, ls="--")
         ax.fill_between(d.k, d.coef - 1.96 * d.se, d.coef + 1.96 * d.se, color=c, alpha=.15, lw=0)
         ax.plot(d.k, d.coef, color=c, lw=2, marker="o", ms=4)
+        ax.plot([-1], [0], marker="o", ms=5, mfc="white", mec=c, mew=1.5, ls="none")    # reference year
+        ax.set_xticks([-8, -5, 0, 5, 8], ["≤−8", "−5", "0", "5", "≥+8"])
         ax.set_xlabel("Years since move-in onset")
         ax.set_title(title, loc="left", fontsize=10, color=INK)
     axs[0].set_ylabel("Per 1,000 old-core residents per year")
@@ -117,8 +132,9 @@ def fig3():
 def fig4():
     m = pd.read_csv(os.path.join(PB, "same_dong_bound_vital_models.csv"))
     m = m[m["sample"].str.startswith("등록센서스") & m.term.isin(["s_b1", "s_b2"])]
-    specs = [("net_old 관측", "Observed net migration", GREY), ("net_old - H_ub (기존)", "Minus same-dong upper bound", C1),
-             ("net_old - H_v (자연증가 반영)", "Minus bound net of natural increase", C2)]
+    specs = [("net_old 관측", "Observed net migration", GREY),
+             ("net_old - H_ub (기존)", "Minus bound on within-neighborhood moves", C1),
+             ("net_old - H_v (자연증가 반영)", "Minus bound net of expected natural increase", C2)]
     fig, ax = plt.subplots(figsize=(6.0, 2.8))
     terms = {"s_b1": "Supply 0–0.5 km", "s_b2": "Supply 0.5–2 km"}
     for i, (t, tl) in enumerate(terms.items()):
@@ -130,10 +146,11 @@ def fig4():
     ax.axvline(0, color=MUTED, lw=0.8)
     ax.set_yticks(range(len(terms)), list(terms.values()))
     ax.invert_yaxis()
-    ax.set_xlabel("Coefficient on old-core net migration (per 1,000 per year, per 1 pp/yr supply; 95% CI)")
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.set_xlabel("Coefficient on old-core net migration (per 1,000 residents a year\n"
+                  "per percentage point of housing stock added a year; 95% confidence interval)")
+    ax.legend(frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, handletextpad=0.3,
+              columnspacing=1.0)
     ax.grid(axis="y", visible=False)
-    ax.set_title("Peripheral supply and old-core net migration, same-dong correction, 2015–2024", loc="left", fontsize=10, color=INK)
     fig.savefig(os.path.join(OUT, "fig4_bound.png"))
     plt.close(fig)
 

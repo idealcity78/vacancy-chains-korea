@@ -1,4 +1,4 @@
-"""Traceable data-construction statistics for paper 2 (Table 1).
+"""Traceable data-construction statistics for paper 2 (Supplementary Table S2).
 
 From the MDIS move database (data_work/flows/mdis/moves_mdis.sqlite) and the code-year crosswalk
 (data_work/flows/mdis/code_year.csv, dong_xwalk.py):

@@ -261,7 +261,7 @@ def main():
         say(pd.DataFrame({"child_new": nz.a00_14 / tot.a00_14 * 100, "youth_new": nz.a15_24 / tot.a15_24 * 100,
                           "youth_capital": cap / tot.a15_24 * 100}).round(1).to_string())
 
-    # compact table for Supplementary Table S12
+    # compact table for Supplementary Table S9
     srows = []
     A = ["a00_14", "a15_24", "a25_39", "a40_64", "a65p"]
     for v in VARIANTS:

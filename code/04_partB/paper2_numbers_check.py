@@ -177,7 +177,9 @@ add(91, "register-only corrected max", "+0.88", V, f"{max(rc):+.2f}")
 F = "partB/flows_supply_panel.txt"
 add(92, "s_b2 in_outside", "6.29", F, row(F, "계수 = 공급", "in_outside")[4].replace("+", "").rstrip("*"))
 add(93, "s_b1 out_new", "−3.32", F, row(F, "계수 = 공급", "out_new")[3].rstrip("*").replace("-", "−"))
-add(94, "panel cities / city-periods", "123 cities and counties and the four periods (492", F, "{} cities and counties and the four periods ({}".format(*re.search(r"시군 (\d+), 시군-기간 (\d+)", lines(F)[0]).groups()))
+add(94, "panel cities / city-periods", "123 cities and counties, the 124 of the study area without Sejong", F, "{} cities and counties, the 124 of the study area without Sejong".format(*re.search(r"시군 (\d+), 시군-기간 (\d+)", lines(F)[0]).groups()))
+add(182, "panel city-periods", "the four periods (492 city-periods)", F,
+    "the four periods ({} city-periods)".format(re.search(r"시군-기간 (\d+)", lines(F)[0]).group(1)))
 
 # ---------- Section 5.4 (zone_event.txt, zone_event_pooled.csv, flows_age.txt, emp_supply.txt, partB_did.txt) ----------
 Z = "partB/zone_event.txt"
@@ -223,8 +225,8 @@ add(155, "age-specific net effects significant at 5%", "0", "replication/data/pa
 # distinct regressions: models fitted by several scripts (baselines) counted once (revision 2026-11-23)
 _sg = (_ea.assign(c=_ea.coef.round(9).astype(str) + "/" + _ea.se.round(9).astype(str)).sort_values(["id", "term"])
        .groupby("id").apply(lambda g: "|".join(g.term + ":" + g.c)))
-add(156, "distinct regressions", "all 186 regressions", "replication/data/paper2/models.csv, python_estimates.csv",
-    f"all {(_ma.id.map(_sg) + _ma.nobs.astype(str)).nunique()} regressions")
+add(156, "distinct regressions", "all 186 distinct regressions", "replication/data/paper2/models.csv, python_estimates.csv",
+    f"all {(_ma.id.map(_sg) + _ma.nobs.astype(str)).nunique()} distinct regressions")
 E = "partB/emp_supply.txt"
 add(115, "l_comm_old coef / perm p", "+0.026 log points, permutation p = 0.465", E,
     "{} log points, permutation p = {}".format(row(E, "C. 신도시 입주", "l_comm_old")[1], row(E, "C. 신도시 입주", "l_comm_old")[-1].split("=")[-1]))
@@ -276,9 +278,9 @@ HS = pd.read_csv(O + "partB/old_core_housing_sigun.csv").merge(
 hs = HS[(HS.year == 2024) & HS.group.isin(["감소", "정체", "성장"])]
 add(158, "pre-2000 share of all dwellings, provincial 시군, 2024 (%)", "47.4%", "outputs/partB/old_core_housing_sigun.csv",
     f"{hs.pre2000.sum() / hs.tot_yr.sum() * 100:.1f}%")
-# H3: supply coefficients on moves of 15-24-year-olds to the capital region (Supplementary Table S4, Panel E)
+# H3: supply coefficients on moves of 15-24-year-olds to the capital region (Supplementary Table S6, Panel E)
 ST = open(O + "paper2/supplement_tables.md", encoding="utf-8").read()
-pe = ST[ST.index("### Table S4."):ST.index("### Table S5.")]
+pe = ST[ST.index("### Table S6."):ST.index("### Table S7.")]
 pe = pe[pe.index("Panel E."):]
 yrow = [c.strip() for c in next(l for l in pe.splitlines() if l.startswith("| 15–24")).split("|")[1:-1]]
 for cid, (k, val) in zip(range(159, 163), [(3, "−0.35 (0.23)"), (4, "−0.11 (0.19)"), (5, "−0.21 (0.21)"), (6, "−0.33 (0.14)")]):
@@ -314,7 +316,7 @@ for cid, (y, val) in zip((150, 151), [("net_old", "p = 0.488"), ("sg_net", "p = 
 add(152, "housing-site districts used", "1,199 districts", "outputs/partA/hd_districts_grid.csv",
     f"{len(pd.read_csv(O + 'partA/hd_districts_grid.csv')):,} districts")
 
-# ---------- revision 2026-11-28: allocation of moves within a neighborhood (allocation_robust.py, Table S12) ----------
+# ---------- revision 2026-11-28: allocation of moves within a neighborhood (allocation_robust.py, Table S9) ----------
 AL = O + "partB/alloc_robust/"
 ALS = pd.read_csv(AL + "allocation_robust_shares.csv")
 ALM = pd.read_csv(AL + "allocation_robust_models.csv")
@@ -351,6 +353,20 @@ for cid, v, val in [(174, "growth", "−2.35"), (175, "pure", "−3.87")]:
 add(176, "rebuilt population weights reproduce published flows; city-boundary flows identical (max diff < 0.1)", "True",
     AL + "allocation_robust.txt",
     str(bool(re.search(r"키별 pers 최대 차이 0\.00", alt)) and float(re.search(r"최대 차이 ([\d.]+)명", alt).group(1)) < 0.1))
+
+# ---------- revision 2026-12-03 (HI format review): permutation p in Section 4.4, new abstract numbers ----------
+pl = next(l for l in lines(E) if l.strip().startswith("l_comm_rel"))
+add(177, "l_comm_rel permutation p (Section 4.4, Table S12 Panel B)", "permutation p = 0.003", E,
+    "permutation p = " + re.search(r"순열 p=([\d.]+)", pl).group(1))
+ZE = pd.read_csv(O + "partB/zone_event.csv")
+for cid, k, v in [(178, 0, "9.5"), (179, 1, "8.2")]:
+    r = ZE[(ZE.y == "net_old") & (ZE.k == k)].iloc[0]
+    add(cid, f"abstract: old-core net migration in opening year {k} (p < 0.05)", v, "partB/zone_event.csv",
+        f"{-r.coef:.1f}" if r.p < 0.05 and r.coef < 0 else f"{r.coef:+.2f} (p = {r.p:.3f})")
+add(180, "abstract: observed 0-0.5 km coefficient, one decimal", "+10.4", V, f"{num(cell(obs[2])[0]):+.1f}")
+_c = mrow(fp, "net_old - H_ub (기존)")[2]
+add(181, "abstract: bounded 0-0.5 km coefficient, one decimal, not significant", "+2.5", V,
+    f"{num(cell(_c)[0]):+.1f}" if "*" not in _c else _c)
 
 # ---------- compare ----------
 out = []

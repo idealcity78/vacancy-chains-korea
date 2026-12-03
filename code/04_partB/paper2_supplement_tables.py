@@ -1,20 +1,22 @@
-"""Supplementary tables S2-S12 of paper 2, built from the output files (no typed-in numbers).
+"""Supplementary tables S2-S14 of paper 2, numbered in the order of first citation in the main text, built from the output files (no typed-in numbers).
 
-  S2  age composition of old-core out-movers by destination              partB/flows_age.txt (section 1)
-  S3  supply-location panel, every migration outcome; register-census     partB/flows_supply_models.csv,
+  S2  data construction and validation (Table 1 of earlier drafts)       paper2_tables.t1_note()
+  S3  destinations of old-core out-movers by age                         paper2_tables.t3_shares()
+  S4  age composition of old-core out-movers by destination              partB/flows_age.txt (section 1)
+  S5  supply-location panel, every migration outcome; register-census     partB/flows_supply_models.csv,
       periods                                                             replication/data/paper2 (flows_supply_panel)
-  S4  supply-location panel by age                                        partB/flows_age_models.csv
-  S5  housing-site district split, all periods and register-census        partB/hd_supply_models.csv
-  S6  old-core employment and employment controls                         replication/data/paper2 (emp_supply)
-  S7  in-movers to the new-town zones and move-in years                   partB/zone_event.txt
-  S8  event-study coefficients, every outcome                             partB/zone_event.csv
-  S9  pooled move-in effects by age, on old-core jobs and by city         replication/data/paper2, partB/emp_supply.txt,
+  S6  supply-location panel by age                                        partB/flows_age_models.csv
+  S7  housing-site district split, all periods and register-census        partB/hd_supply_models.csv
+  S8  old-core employment and employment controls                         replication/data/paper2 (emp_supply)
+  S9  allocation of moves within a neighborhood (three allocations)       partB/alloc_robust (allocation_robust.py)
+  S10 in-movers to the new-town zones and move-in years                   partB/zone_event.txt
+  S11 event-study coefficients, every outcome                             partB/zone_event.csv
+  S12 pooled move-in effects by age, on old-core jobs and by city         replication/data/paper2, partB/emp_supply.txt,
                                                                           partB/zone_event.txt
-  S10 old-core population and aging of innovation-city hosts (DiD)        partB/partB_event_pop.csv, partB_pooled.csv,
+  S13 old-core population and aging of innovation-city hosts (DiD)        partB/partB_event_pop.csv, partB_pooled.csv,
                                                                           partB_event_age.csv, partB_did.txt
-  S11 every distinct regression with all terms                            replication/data/paper2 (models.csv,
+  S14 every distinct regression with all terms                            replication/data/paper2 (models.csv,
                                                                           python_estimates.csv)
-  S12 allocation of moves within a neighborhood (three allocations)       partB/alloc_robust (allocation_robust.py)
 Output: outputs/paper2/supplement_tables.md
 Run with ArcGIS Pro Python:  propy.bat code\\04_partB\\paper2_supplement_tables.py
 """
@@ -25,6 +27,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))          # paper2_tables (Tables S2 and S3)
 import paths
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -106,6 +109,20 @@ def mid(script, k):
     return f"{script}_{k:03d}"
 
 
+def s_valid():
+    """Table S2: data construction and validation (Table 1 of earlier drafts), from paper2_tables.t1_note()."""
+    import paper2_tables
+    table, note = paper2_tables.t1_note()
+    return "### Table S2. Data construction and validation\n\n" + table + "\n" + note + "\n"
+
+
+def s_age():
+    """Table S3: destinations of old-core out-movers by age (Panel A of Table 3 in earlier drafts)."""
+    import paper2_tables
+    return ("### Table S3. Destinations of old-core out-movers by age (%)\n\n" + paper2_tables.t3_shares() + "\n"
+            + paper2_tables.NOTE_AGE_SHARES + "\n")
+
+
 def s2():
     L = lines(os.path.join(B, "flows_age.txt"))
     dest = {"신규개발지": "New residential land", "혁신·기업도시": "New towns", "시군 기타": "Rest of city",
@@ -118,7 +135,7 @@ def s2():
             t = l.split()
             name = " ".join(t[:-5])
             rows.append([lab if name == "신규개발지" else "", dest[name]] + t[-5:])
-    return ("### Table S2. Age composition of old-core out-movers by destination (%)\n\n"
+    return ("### Table S4. Age composition of old-core out-movers by destination (%)\n\n"
             + md(["Period", "Destination", "0–14", "15–24", "25–39", "40–64", "65+"], rows)
             + "\n\n*Notes.* Share of each age group among the old-core out-movers to each destination (rows sum to 100), "
               "moves between old-core neighborhoods excluded; movers of unknown age are left out. Old cores of 124 "
@@ -141,7 +158,7 @@ def s3():
     rows_b = [[Y[y]] + [cs(*est(i, t)) for t in SUPPLY] for i, y in reg.items()]
     nb = int(MO.loc[MO.id == mid("flows_supply_panel", 31), "nobs"].iloc[0])
     head = ["Outcome"] + [TERM[t] for t in SUPPLY]
-    return ("### Table S3. Supply-location panel: every migration outcome\n\n"
+    return ("### Table S5. Supply-location panel: every migration outcome\n\n"
             f"Panel A. All periods ({n} city-periods)\n\n" + md(head, rows)
             + f"\n\nPanel B. Register-census periods only (2015–19, 2019–24; {nb} city-periods)\n\n" + md(head, rows_b)
             + "\n\n*Notes.* Coefficients of Eq. (1): migration per 1,000 old-core residents a year (city flows per 1,000 "
@@ -162,10 +179,10 @@ def s4():
             r = a[(a.y == y) & (a.age == age)].set_index("term")
             rows.append([AGE[age]] + [cs(r.at[t, "coef"], r.at[t, "se"], r.at[t, "p"]) for t in SUPPLY])
         parts.append(f"Panel {'ABCDE'[i]}. {Y[y]}\n\n" + md(head, rows))
-    return ("### Table S4. Supply-location panel by age of the movers\n\n" + "\n\n".join(parts)
+    return ("### Table S6. Supply-location panel by age of the movers\n\n" + "\n\n".join(parts)
             + "\n\n*Notes.* Movers of each age group per 1,000 old-core residents of all ages a year, so that the "
               "coefficients of the five age groups add up to the all-ages coefficient (age is not available on the "
-              "grid). Model and sample as in Table S3, Panel A. " + SE + " " + STARS + "\n")
+              "grid). Model and sample as in Table S5, Panel A. " + SE + " " + STARS + "\n")
 
 
 def s5():
@@ -183,11 +200,11 @@ def s5():
                         + [f"{r.at['diff_near', 'p']:.3f}"])
         parts.append(f"Panel {'AB'[i]}. {lab}\n\n" + md(head, rows))
     shares = "; ".join(f"{p.replace('-', '–')} {c:.0%}" for p, c in zip(sh.y, sh.coef))
-    return ("### Table S5. Supply-location panel with new housing split by housing-site districts\n\n"
+    return ("### Table S7. Supply-location panel with new housing split by housing-site districts\n\n"
             + "\n\n".join(parts)
             + "\n\n*Notes.* The housing added outside the old core and the new towns is split by whether the cell lies "
               "in a housing-site district (any of the 1,199 districts, whatever its start date) and by distance to the "
-              "main old core; the four parts add up to the distance bands of Table S3. Old-core and new-town supply "
+              "main old core; the four parts add up to the distance bands of Table S5. Old-core and new-town supply "
               "are included in every model. Districts held the following share of this supply: " + shares + ". The "
               "last column tests the equality of the two coefficients within 2 km. " + SE + " " + STARS + "\n")
 
@@ -206,15 +223,16 @@ def s6():
         rows_b.append([lab] + [cs(*est(i, t)) for t in SUPPLY] + [cs(*est(i, ctrl)) if ctrl else ""])
     n_a = int(MO.loc[MO.id == mid("emp_supply", 1), "nobs"].iloc[0])
     c_a = int(re.search(r"A\. 원도심 일자리 \(시군 (\d+)", "\n".join(lines(os.path.join(B, "emp_supply.txt")))).group(1))
-    return ("### Table S6. Old-core employment and controls for local labor demand\n\n"
+    return ("### Table S8. Old-core employment and controls for local labor demand\n\n"
             f"Panel A. Old-core employment on supply location ({n_a} city-periods, {c_a} cities)\n\n" + md(head, rows_a)
             + "\n\nPanel B. Supply-location coefficients without and with a control for city employment growth\n\n"
             + md(head + ["Control"], rows_b)
             + "\n\n*Notes.* Employment on the 100 m grid is split into commerce (wholesale and retail, accommodation "
               "and food) and manufacturing with the industry shares of the surrounding 1 km cell; Panel A uses the "
-              "cities with at least 100 commercial employees in the old core. Panel B adds the growth of city "
+              "cities with at least 100 commercial employees in the old core, which include the five non-capital "
+              "metropolitan cities and Ulju County, places that are not origins in the migration analyses. Panel B adds the growth of city "
               "manufacturing employment, which follows plants and industrial land rather than housing, or of all city "
-              "employment, which partly follows new housing and therefore over-controls. Model as in Table S3. "
+              "employment, which partly follows new housing and therefore over-controls. Model as in Table S5. "
               + SE + " " + STARS + "\n")
 
 
@@ -232,7 +250,7 @@ def s7():
     for r in rows:
         k = next(c for c, e in CITY.items() if e == r[0])
         r.insert(1, onset[k])
-    return ("### Table S7. In-movers to the new-town zones by year and the start of move-in\n\n"
+    return ("### Table S10. In-movers to the new-town zones by year and the start of move-in\n\n"
             + md(["City", "Move-in"] + years, rows)
             + "\n\n*Notes.* Persons moving into the innovation or enterprise city zone a year, from the rest of the city "
               "and from outside it. Move-in starts in the first year in which in-movers reach a quarter of their "
@@ -252,7 +270,7 @@ def s8():
     labs = {"out_zone": "→ new town", "out_new": "→ new land", "out_rest": "→ rest of city", "out_outside": "→ outside city",
             "out_capital": "→ capital region", "in_outside": "Outside city →", "net_old": "Old-core net",
             "sg_in": "City in", "sg_out": "City out", "sg_net": "City net"}
-    return ("### Table S8. Event study of new-town move-in: event-time coefficients for every outcome\n\n"
+    return ("### Table S11. Event study of new-town move-in: event-time coefficients for every outcome\n\n"
             + md(["Year relative to move-in"] + [labs[y] for y in ys], rows)
             + "\n\n*Notes.* Event-time coefficients relative to the year before move-in, with city and region-by-year "
               "fixed effects; ten treated and 110 comparison cities and counties, 2001–2025. Old-core flows per 1,000 "
@@ -284,7 +302,7 @@ def s9():
     labs = {"out_zone": "Old core → new town", "out_new": "Old core → new land", "out_outside": "Old core → outside city",
             "in_outside": "Outside city → old core", "net_old": "Old-core net", "sg_net": "City net"}
     n_c = int(MO.loc[MO.id == mid("zone_event_study", 21), "nobs"].iloc[0])
-    return ("### Table S9. Pooled effects of new-town move-in by age, on old-core employment and by city\n\n"
+    return ("### Table S12. Pooled effects of new-town move-in by age, on old-core employment and by city\n\n"
             "Panel A. By age of the movers (per 1,000 old-core residents of all ages a year)\n\n"
             + md(["Age", "Old core → new town", "Old-core net migration"], rows_a)
             + "\n\nPanel B. Old-core employment (log points)\n\n"
@@ -292,9 +310,9 @@ def s9():
             + f"\n\nPanel C. By city: each treated city against all comparison cities ({n_c:,} city-years)\n\n"
             + md(["City"] + [labs[c] for c in cols], rows_c)
             + "\n\n*Notes.* Pooled post-move-in coefficients of the event-study panel (city and region-by-year fixed "
-              "effects). Panel A: the coefficients of the age groups add up to the all-ages coefficient of Table 5. "
-              "Panel B: permutation p-values as in Table 5. Panel C: one treated city per model, so standard errors "
-              "are not used and only size and sign are compared (Supplementary Table S11 gives them). "
+              "effects). Panel A: the coefficients of the age groups add up to the all-ages coefficient of Table 4. "
+              "Panel B: permutation p-values as in Table 4. Panel C: one treated city per model, so standard errors "
+              "are not used and only size and sign are compared (Supplementary Table S14 gives them). "
               + SE + " " + STARS + "\n")
 
 
@@ -320,7 +338,7 @@ def s10():
     rows_c = [[str(r.year), "reference" if r.year == 2005 else cs(r.coef, r.se, r.p, 3)] for r in ag.itertuples()]
     D = "\n".join(lines(os.path.join(B, "partB_did.txt")))
     nb, ntr = re.search(r"블록 \(2005년 100명 이상, 전 연도 인구 있음\): ([\d,]+)개, 처치 (\d+)", D).groups()
-    return ("### Table S10. Old-core population and aging in the hosts of innovation cities: difference-in-differences\n\n"
+    return ("### Table S13. Old-core population and aging in the hosts of innovation cities: difference-in-differences\n\n"
             f"Panel A. Log old-core block population, treated × year (2005 = reference; {nb} blocks, {ntr} in treated cities)\n\n"
             + md(["Year"] + [names[m] for m in models], rows_a)
             + "\n\nPanel B. Pooled effects (post = 2015 and later)\n\n" + md(["Comparison", "Term", "Coefficient (s.e.)", "N"], rows_b)
@@ -336,7 +354,7 @@ def s10():
               "the treated ones in 2005 population, 2000–2005 change and city or county status. " + STARS + "\n")
 
 
-# ---------- Table S11: every distinct regression ----------
+# ---------- Table S14: every distinct regression ----------
 def where(i):
     sc, k = i.rsplit("_", 1)
     k = int(k)
@@ -344,36 +362,36 @@ def where(i):
     y = f.split(" ~")[0]
     if sc == "flows_supply_panel":
         if k <= 15 or k == 18:
-            return "S3-A", Y[y], "All periods"
-        return "S3-B", Y[y], "Register-census periods"
+            return "S5-A", Y[y], "All periods"
+        return "S5-B", Y[y], "Register-census periods"
     if sc == "same_dong_bound_vital":
-        return ("Table 4-B" if k <= 5 else "Table 4-C"), Y[y], "All periods" if k <= 5 else "Register-census periods"
+        return ("Table 3-B" if k <= 5 else "Table 3-C"), Y[y], "All periods" if k <= 5 else "Register-census periods"
     if sc == "hd_supply_panel":
-        return "S5-" + ("A" if k <= 7 else "B"), Y[y], "All periods" if k <= 7 else "Register-census periods"
+        return "S7-" + ("A" if k <= 7 else "B"), Y[y], "All periods" if k <= 7 else "Register-census periods"
     if sc == "flows_age":
         if k <= 30:
             yy = ["net_old", "out_new", "out_zone", "out_outside", "out_capital"][(k - 1) // 6]
-            return "S4", Y[yy], f"Age {list(AGE.values())[(k - 1) % 6]}"
-        return "S9-A", ("Old-core net migration" if k <= 35 else "Old core → new town"), \
+            return "S6", Y[yy], f"Age {list(AGE.values())[(k - 1) % 6]}"
+        return "S12-A", ("Old-core net migration" if k <= 35 else "Old core → new town"), \
             f"Age {['0–14', '15–24', '25–39', '40–64', '65+'][(k - 31) % 5]}"
     if sc == "emp_supply":
         if k <= 3:
-            return "S6-A", Y[y], "All periods"
+            return "S8-A", Y[y], "All periods"
         if k <= 21:
             ctrl = "+ manufacturing growth" if "g_manuf" in f else "+ employment growth" if "g_emp" in f else "No control"
-            return "S6-B", Y[y], ctrl
-        return "S9-B", Y[y], "Ten treated, 110 comparison cities"
+            return "S8-B", Y[y], ctrl
+        return "S12-B", Y[y], "Ten treated, 110 comparison cities"
     if sc == "zone_event_study":
         if k <= 10:
-            return "S8", Y[y], "Event study"
+            return "S11", Y[y], "Event study"
         if k <= 20:
-            return "Table 5", Y[y], "Pooled"
-        return "S9-C", Y[y], list(CITY.values())[(k - 21) // 6]
+            return "Table 4", Y[y], "Pooled"
+        return "S12-C", Y[y], list(CITY.values())[(k - 21) // 6]
     if sc == "partB_did":
         lab = {1: "Event study, all comparison", 2: "Event study, weighted", 3: "Event study, matched comparison",
                4: "Pooled, all comparison", 5: "Pooled, matched comparison", 6: "Pooled by distance to the zone",
                7: "Event study", 8: "Pooled"}[k]
-        return ("S10-C" if k >= 7 else "S10-A" if k <= 3 else "S10-B"), Y[y], lab
+        return ("S13-C" if k >= 7 else "S13-A" if k <= 3 else "S13-B"), Y[y], lab
     raise KeyError(i)
 
 
@@ -389,8 +407,8 @@ def fe(formula):
 def s11():
     sig = (ES.assign(c=ES.coef.round(9).astype(str) + "/" + ES.se.round(9).astype(str)).sort_values(["id", "term"])
            .groupby("id").apply(lambda g: "|".join(g.term + ":" + g.c)))
-    order = ["Table 4-B", "Table 4-C", "Table 5", "S3-A", "S3-B", "S4", "S5-A", "S5-B", "S6-A", "S6-B", "S8", "S9-A",
-             "S9-B", "S9-C", "S10-A", "S10-B", "S10-C"]
+    order = ["Table 3-B", "Table 3-C", "Table 4", "S5-A", "S5-B", "S6", "S7-A", "S7-B", "S8-A", "S8-B", "S11", "S12-A",
+             "S12-B", "S12-C", "S13-A", "S13-B", "S13-C"]
     mo = MO.assign(sig=MO.id.map(sig) + MO.nobs.astype(str), w=[where(i) for i in MO.id])
     # a model fitted by several scripts is listed once, under the table that reports it first
     mo = mo.assign(r=[order.index(w[0]) for w in mo.w]).sort_values(["r", "id"], kind="stable")
@@ -409,19 +427,19 @@ def s11():
             rows.append(head + [TERM[t.term], cs(t.coef, t.se, t.p, 3)] + tail)
             first = False
     n_all, n_keep = len(mo), len(keep)
-    return ("### Table S11. Full estimates of every regression\n\n"
+    return ("### Table S14. Full estimates of every regression\n\n"
             + md(["Table", "Outcome", "Sample or model", "Term", "Coefficient (s.e.)", "N", "R²", "Fixed effects",
                   "Clusters", "Same model also estimated as"], rows)
             + f"\n\n*Notes.* {n_keep} distinct regressions; the analysis scripts fit {n_all}, because {n_all - n_keep} are "
               "the same model re-estimated, as a baseline, by another script (listed in the last column by their "
               "replication-package identifiers). Each block of rows is one model; its first row gives the table where "
               "its main terms are reported, N, R², the fixed effects and the number of city clusters. Standard errors "
-              "are clustered by city, except in the city-by-city models of Table S9, Panel C, which hold one treated "
+              "are clustered by city, except in the city-by-city models of Table S12, Panel C, which hold one treated "
               "city each and report classical standard errors. Constants are omitted. Coefficients to three decimals. "
               + STARS + "\n")
 
 
-# ---------- Table S12: allocation of moves within a neighborhood ----------
+# ---------- Table S9: allocation of moves within a neighborhood ----------
 ALLOC = {"base": "Population weights", "growth": "Growth first", "pure": "Pure neighborhoods"}
 MEASURE = {"new": "Old core → new land (%)", "capital": "Old core → capital region (%)",
            "child_newzone": "Age 0–14 → new land or new towns (%)", "youth_newzone": "Age 15–24 → new land or new towns (%)",
@@ -455,7 +473,7 @@ def s12():
     txt = "\n".join(lines(os.path.join(A, "allocation_robust.txt")))
     kept = re.search(r"순수 표본에 남은 비중: ([\d.]+)%", txt).group(1)
     oldp = re.search(r"순수 읍면동 비중\(2021-25 평균\): ([\d.]+)%", txt).group(1)
-    return ("### Table S12. Sensitivity to the allocation of moves within a neighborhood\n\n"
+    return ("### Table S9. Sensitivity to the allocation of moves within a neighborhood\n\n"
             "Panel A. Old-core out-movers by destination and age, and old-core net migration\n\n"
             + md(["Measure", "Period"] + list(ALLOC.values()), rows_a)
             + "\n\nPanel B. Supply-location panel: old-core net migration on the location of new housing\n\n"
@@ -482,13 +500,13 @@ def s12():
               f"share moving to the capital region the highest in {flag('youth_capital_highest', 'base')}, "
               f"{flag('youth_capital_highest', 'growth')} and {flag('youth_capital_highest', 'pure')}. Panel B: Eq. (1) "
               "with city and region-by-period fixed effects; H is the bound of Section 3.2.3, recomputed for each "
-              "allocation (not defined for pure neighborhoods). These models are not part of Table S11. " + SE + " "
+              "allocation (not defined for pure neighborhoods). These models are not part of Table S14. " + SE + " "
               + STARS + "\n")
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    t = "\n\n".join([s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12()]) + "\n"
+    t = "\n\n".join([s_valid(), s_age(), s2(), s3(), s4(), s5(), s6(), s12(), s7(), s8(), s9(), s10(), s11()]) + "\n"
     with open(os.path.join(OUT, "supplement_tables.md"), "w", encoding="utf-8") as fh:
         fh.write(t)
     print(t[:3000])

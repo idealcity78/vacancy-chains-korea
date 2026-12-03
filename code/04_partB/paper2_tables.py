@@ -1,12 +1,12 @@
 """Manuscript tables for paper 2, written straight from the output files (no hand-typed numbers).
 
 Tables (Markdown) -> outputs/paper2/tables.md
-  Table 1  data construction and validation   flows/mdis_check.csv, data_work/logs/build_mdis_db.txt, paper2/xwalk_stats.txt
-  Table 2  old-core out-moves and net migration by destination        flows/mdis_old_core.txt
-  Table 3  age paths and age-specific net migration                    partB/flows_age.txt
-  Table 4  supply-location panel with same-동 bounds                   partB/same_dong_bound_vital.txt
-  Table 5  new-town move-in, pooled effects and permutation p          partB/zone_event_pooled.csv, partB/flows_age.txt,
-                                                                       partB/emp_supply.txt
+  Table 1  old-core out-moves and net migration by destination        flows/mdis_old_core.txt
+  Table 2  age-specific net migration of the old core                  partB/flows_age.txt
+  Table 3  supply-location panel with same-동 bounds                   partB/same_dong_bound_vital.txt
+  Table 4  new-town move-in, pooled effects and permutation p          partB/zone_event_pooled.csv
+Also used by paper2_supplement_tables.py: t1_note() (Table S2, data construction and validation) and t3_shares()
+(Table S3, destinations by age).
 Run with ArcGIS Pro Python:  propy.bat code\\04_partB\\paper2_tables.py
 """
 import os
@@ -78,10 +78,16 @@ def t1():
         rsum = re.search(r"합계 ([\d,]+)", x).group(1)
         o = re.search(r"out_cd: 동 간 이동자 ([\d,]+), 경계에 연결 ([\d,]+) \(([\d.]+)%\)", x)
         i = re.search(r"in_cd: 동 간 이동자 ([\d,]+), 경계에 연결 ([\d,]+) \(([\d.]+)%\)", x)
-        s += (f"\nRegistrations 2001–2025: {rsum}. Neighborhood codes used: {codes} ({cy} code-years). Movers between "
-              f"neighborhoods 2001–2025 (all Korea): {o.group(1)}; linked to a boundary at origin {o.group(3)}%, at "
-              f"destination {i.group(3)}%.\n")
-    return s
+        return s, (f"Registrations 2001–2025: {rsum}. Neighborhood codes used: {codes} ({cy} code-years). Movers "
+                   f"between neighborhoods 2001–2025 (all Korea): {o.group(1)}; linked to a boundary at origin "
+                   f"{o.group(3)}%, at destination {i.group(3)}%.")
+    return s, ""
+
+
+def t1_note():
+    """Data construction and validation: Supplementary Table S2, with the totals folded into its notes."""
+    s, summary = t1()
+    return s, NOTE_VALID.format(summary=summary)
 
 
 def t2():
@@ -125,10 +131,18 @@ def t3():
         r.update({f"{g} to new land/towns (%)": v for g, v in zip(ages, a[p])})
         r.update({f"{g} to capital (%)": v for g, v in zip(ages, b[p])})
         rows.append(r)
-    s = "Panel A. Destinations of old-core out-movers by age (%)\n\n" + md(pd.DataFrame(rows))
     net = pd.DataFrame([{"Period": lab, **{g: minus(v) for g, v in zip(ages, c[p])}} for p, lab in zip(PER, PLAB)])
-    return (s + "\nPanel B. Net migration by age, per 1,000 old-core residents a year (sum over ages = total)\n\n"
-            + md(net))
+    return md(pd.DataFrame(rows)), md(net)
+
+
+def t3_shares():
+    """Destination shares by age: Supplementary Table S3 (the same numbers are plotted in Fig. 3)."""
+    return t3()[0]
+
+
+def t3_net():
+    """Net migration by age: Table 2 of the manuscript."""
+    return t3()[1]
 
 
 def t4():
@@ -157,22 +171,8 @@ def t4():
             rows.append({"Outcome": lab, **{c: minus(f"{v} ({se})") for c, (v, se) in
                                               zip(["Old core", "New towns", "0–0.5 km", "0.5–2 km", "2–5 km", "> 5 km"], cells)}})
         s += f"\n{title}\n\n" + md(pd.DataFrame(rows))
-    m = pd.read_csv(os.path.join(O, "partB", "hd_supply_models.csv"))
-    sh = m[m["sample"] == "share"].set_index("y").coef
-    m = m[m["sample"] == "전 기간"]
-    st = lambda p: "***" if p < .01 else "**" if p < .05 else "*" if p < .1 else ""
-    rows = []
-    for y, lab in [("net_old", "Observed"), ("y_h_ub", "− H (zero natural increase)"), ("y_h_v2", "− H (both)"),
-                   ("out_new", "Old core → new land"), ("in_outside", "Outside city → old core"),
-                   ("sg_net", "City net migration (per 1,000 city residents)")]:
-        r = m[m.y == y].set_index("term")
-        rows.append({"Outcome": lab, **{c: minus(f"{r.at[t, 'coef']:+.2f}{st(r.at[t, 'p'])} ({r.at[t, 'se']:.2f})") for c, t in
-                                        [("≤ 2 km, in districts", "s_hd_near"), ("≤ 2 km, elsewhere", "s_nh_near"),
-                                         ("> 2 km, in districts", "s_hd_far"), ("> 2 km, elsewhere", "s_nh_far")]},
-                     "Equal ≤ 2 km: p": f"{r.at['diff_near', 'p']:.3f}"})
-    s += (f"\nPanel D. Supply outside the old core split by housing-site districts, all periods ({n_city} cities, "
-          f"{n_cp} city-periods; districts held {sh.min():.0%}–{sh.max():.0%} of this supply by period)\n\n"
-          + md(pd.DataFrame(rows)))
+    # the housing-site district split is reported once, in Supplementary Table S7 (Habitat International: tables
+    # must not duplicate results presented elsewhere)
     return s
 
 
@@ -190,27 +190,33 @@ def t5():
 
 
 STARS = "\\* p < 0.1, \\*\\* p < 0.05, \\*\\*\\* p < 0.01."
+NOTE_VALID = (
+    "*Notes.* Movers between neighborhoods are the persons in registrations whose origin and destination neighborhoods "
+    "differ; published totals are the internal migration statistics of Statistics Korea, as released on the Korean "
+    "Statistical Information Service (KOSIS). Province pairs are origin–destination pairs of provinces, 16 until 2011 and "
+    "17 from 2012 (Sejong). Moves within a neighborhood are absent from the files before 2005. {summary} Source: "
+    "Statistics Korea, internal migration microdata and KOSIS.")
+NOTE_AGE_SHARES = (
+    "*Notes.* Share of each age group's old-core out-moves (moves between old-core neighborhoods excluded) going to new "
+    "residential land and the new towns, and to the capital region; the denominator includes the moves with an unknown "
+    "destination (under 1%), which Fig. 3 leaves out. Old cores of 124 non-capital cities and counties. Source: "
+    "Statistics Korea, internal migration microdata.")
 NOTES = {
-    1: "*Notes.* Movers between neighborhoods are the persons in registrations whose origin and destination neighborhoods "
-       "differ; published totals are the internal migration statistics of Statistics Korea (KOSIS). Province pairs are origin–destination "
-       "pairs of provinces, 16 until 2011 and 17 from 2012 (Sejong). Moves within a neighborhood are absent from "
-       "the files before 2005. Source: Statistics Korea, internal migration microdata and KOSIS.",
-    2: "*Notes.* Origins are the old cores of 124 non-capital cities and counties. Shares are of all old-core out-moves "
+    1: "*Notes.* Origins are the old cores of 124 non-capital cities and counties. Shares are of all old-core out-moves "
        "except moves between old-core neighborhoods; the remainder (under 1%) has an unknown destination. Net migration "
        "is in-moves minus out-moves, persons a year; per 1,000 is per 1,000 old-core residents a year, and out-moves per "
        "1,000 include moves between old-core neighborhoods.",
-    3: "*Notes.* Panel A: share of each age group's old-core out-moves (moves between old-core neighborhoods "
-       "excluded) going to new residential land and the new towns, and to the capital region. Panel B: net "
-       "migration of each age group per 1,000 old-core residents of all ages a year, so that the five columns sum to "
-       "the total net rate.",
-    4: "*Notes.* Panel A gives the upper bound H on moves hidden within neighborhoods (Section 3.2.3) under four "
-       "assumptions: zero natural increase, hidden moves confined to neighborhoods that contain old core (old-core dong "
-       "only), expected natural increase, and both. Panels B–D report coefficients of Eq. (1): the change in old-core "
-       "migration per 1,000 old-core residents a year associated with one percentage point of the city's housing stock "
-       "added per year in each location, with city and region-by-period fixed effects; outcomes marked − H subtract "
-       "the bound from old-core net migration. Standard errors clustered by city in parentheses. In Panel D the last "
-       "column tests the equality of the two coefficients within 2 km. " + STARS,
-    5: "*Notes.* Pooled post-move-in coefficient of the event-study panel with city and region-by-year fixed effects; "
+    2: "*Notes.* Net migration of each age group per 1,000 old-core residents of all ages a year, so that the five "
+       "columns sum to the total net rate. Supplementary Table S3 gives the destinations of each age group's out-moves.",
+    3: "*Notes.* Panel A gives the upper bound H on moves hidden within neighborhoods (Section 3.2.3) under four "
+       "assumptions: zero natural increase, hidden moves confined to the neighborhoods (dong, the smallest administrative "
+       "unit) that contain old core (old-core dong only), expected natural increase, and both. Panels B and C report "
+       "coefficients of Eq. (1): the change in old-core migration per 1,000 old-core residents a year associated with "
+       "one percentage point of the city's housing stock added per year in each location, with city and region-by-period "
+       "fixed effects; outcomes marked − H subtract the bound from old-core net migration. The sample is the 124 cities "
+       "and counties of the study area without Sejong, an origin only until 2011 because its territory became a special "
+       "self-governing city in 2012. Standard errors clustered by city in parentheses. " + STARS,
+    4: "*Notes.* Pooled post-move-in coefficient of the event-study panel with city and region-by-year fixed effects; "
        "standard errors clustered by city. The permutation p-value is the share of 1,000 placebo estimates, with the "
        "treated cities dropped and their move-in years assigned at random to ten comparison cities, whose absolute "
        "value is at least that of the actual estimate; the placebo range gives the 2.5th and 97.5th percentiles of the "
@@ -221,10 +227,13 @@ NOTES = {
 def main():
     ev = open(os.path.join(O, "partB", "zone_event.txt"), encoding="utf-8").read()
     n_tr, n_cmp = map(int, re.search(r"처치 시군 (\d+), 비교 시군 (\d+)", ev).groups())
-    parts = [("Table 1. Data construction and validation", t1()), ("Table 2. Old-core out-moves by destination (share of "
+    # Table 1 of earlier drafts (data validation) and the age-share panel of Table 3 are Supplementary Tables S2 and
+    # S3 (paper2_supplement_tables.py); the remaining tables are numbered 1-4
+    parts = [("Table 1. Old-core out-moves by destination (share of "
              "out-moves, moves between old-core neighborhoods excluded) and net migration (persons a year)", t2()),
-             ("Table 3. Age paths of old-core out-migration", t3()), ("Table 4. Supply location, hidden moves and old-core "
-             "net migration", t4()), ("Table 5. Opening of the new towns: pooled post-move-in effects (per 1,000 old-core "
+             ("Table 2. Net migration of the old core by age (per 1,000 old-core residents a year)", t3_net()),
+             ("Table 3. Supply location, hidden moves and old-core "
+             "net migration", t4()), ("Table 4. Opening of the new towns: pooled post-move-in effects (per 1,000 old-core "
              f"residents a year unless noted; {n_tr} treated, {n_cmp} comparison cities, 2001–2025; 1,000 permutations)", t5())]
     with open(OUT, "w", encoding="utf-8") as f:
         for k, (t, s) in enumerate(parts, 1):

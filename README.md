@@ -7,8 +7,8 @@ and what the opening of the government-built innovation and enterprise cities di
 ## Quick replication of the regressions
 
 The folder `replication/` re-estimates every regression of the paper in R, without the raw data or ArcGIS:
-212 estimations (186 distinct models) behind Tables 4–5 and Supplementary Tables S3–S10, and the two permutation
-tests with the same 1,000 placebo draws; Supplementary Table S11 lists every term.
+212 estimations (186 distinct models) behind Tables 3–4 and Supplementary Tables S5–S8 and S10–S13, and the two permutation
+tests with the same 1,000 placebo draws; Supplementary Table S14 lists every term.
 
 ```
 replication/
